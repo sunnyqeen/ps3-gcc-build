@@ -46,7 +46,7 @@ jobs:
           export RANLIB=x86_64-w64-mingw32-ranlib
 
           ZLIB_HOST="https://zlib.net"
-          GNU_HOST="https://gnu.org"
+          GNU_HOST="https://ftpmirror.gnu.org"
 
           # 1. zlib
           wget -nv "${ZLIB_HOST}/fossils/zlib-1.3.1.tar.gz"
