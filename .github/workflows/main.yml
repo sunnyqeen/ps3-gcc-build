@@ -1,10 +1,10 @@
-name: Canadian-Cross PS3 PowerPC64 Toolchain (Tag Match -> MinGW64)
+name: Canadian-Cross PS3 PowerPC64 Toolchain (ps3toolchain Tag -> MinGW64)
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag name to download from ps3dev/ps3dev and checkout in ps3toolchain'
+        description: 'Tag name from ps3dev/ps3toolchain (e.g., nightly-2026-09-12)'
         required: true
         default: 'nightly-2026-09-12'
   push:
@@ -14,7 +14,6 @@ permissions:
   contents: write
 
 env:
-  # Uses the pushed Git tag on tag push, or the workflow_dispatch input when triggered manually
   RELEASE_TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
   LINUX_PS3DEV: /opt/ps3dev-linux
   WIN_PS3DEV: /opt/ps3dev-win64
@@ -46,15 +45,15 @@ jobs:
           sudo mkdir -p "$LINUX_PS3DEV" "$WIN_PS3DEV" "$MINGW_PREFIX"
           sudo chown -R "$USER:$USER" "$LINUX_PS3DEV" "$WIN_PS3DEV" "$MINGW_PREFIX"
 
-      - name: Stage 1 - Download matching Linux PS3DEV release
+      - name: Stage 1 - Download matching Linux PS3TOOLCHAIN release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           mkdir -p /tmp/prebuilt && cd /tmp/prebuilt
-          echo "Downloading ps3dev/ps3dev release tag: $RELEASE_TAG"
-          gh release download "$RELEASE_TAG" --repo ps3dev/ps3dev --pattern "ps3dev-linux-X64.tar.gz" -D /tmp/prebuilt
-          tar xzf /tmp/prebuilt/ps3dev-linux-X64.tar.gz -C "$LINUX_PS3DEV"
+          echo "Downloading ps3dev/ps3toolchain release tag: $RELEASE_TAG"
+          gh release download "$RELEASE_TAG" --repo ps3dev/ps3toolchain --pattern "*linux*.tar*" -D /tmp/prebuilt
+          tar xf /tmp/prebuilt/*linux*.tar* -C "$LINUX_PS3DEV"
 
           # Locate powerpc64-ps3-elf-gcc regardless of top-level folder structure inside the tarball
           GCC_BIN=$(find "$LINUX_PS3DEV" -name "powerpc64-ps3-elf-gcc" -type f | head -n 1)
@@ -205,4 +204,3 @@ jobs:
         with:
           files: /tmp/ps3toolchain-ppu-mingw64-${{ env.RELEASE_TAG }}.zip
           generate_release_notes: true
-
