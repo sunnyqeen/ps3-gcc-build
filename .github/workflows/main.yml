@@ -42,7 +42,9 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/prebuilt && cd /tmp/prebuilt
-          gh release download --repo ps3dev/ps3dev --pattern "ps3dev-linux-X64.tar.gz" -D /tmp/prebuilt
+          LATEST_TAG=$(gh release list --repo ps3dev/ps3dev --limit 1 --json tagName -q '.[0].tagName')
+          echo "Downloading release: $LATEST_TAG"
+          gh release download "$LATEST_TAG" --repo ps3dev/ps3dev --pattern "ps3dev-linux-X64.tar.gz" -D /tmp/prebuilt
           tar xzf /tmp/prebuilt/ps3dev-linux-X64.tar.gz -C "$LINUX_PS3DEV"
 
           # Locate powerpc64-ps3-elf-gcc regardless of top-level folder structure inside the tarball
