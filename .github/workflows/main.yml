@@ -107,6 +107,9 @@ jobs:
           sed -i '/\.\/configure/,$d' 002-gcc-newlib-PPU.sh
           cd /tmp/ps3toolchain
           export PS3DEV="$LINUX_PS3DEV"
+          export PSL1GHT="$PS3DEV"
+          mkdir -p "$PS3DEV/bin"
+          export PATH="$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin"
           ./toolchain.sh 1 2
 
       - name: Stage 2 - Canadian-cross PPU Binutils & GCC for Windows (MinGW64)
