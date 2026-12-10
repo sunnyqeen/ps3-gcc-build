@@ -95,11 +95,25 @@ jobs:
           # Put the Stage 1 Linux PPU cross-compiler on PATH so target libs (libgcc/newlib) can build
           export PATH="$LINUX_PS3DEV/bin:$LINUX_PS3DEV/ppu/bin:$PATH"
 
+          # Verify MinGW host headers exist
+          ls -la "$MINGW_PREFIX/include/gmp.h"
+
           cd /tmp/ps3toolchain/build
+
+          # Ensure source directories exist (extract if ps3toolchain cleaned them)
+          GCC_DIR=$(find /tmp/ps3toolchain/build -maxdepth 1 -type d -name "gcc-*" | head -n 1)
+          BINUTILS_DIR=$(find /tmp/ps3toolchain/build -maxdepth 1 -type d -name "binutils-*" | head -n 1)
+          NEWLIB_DIR=$(find /tmp/ps3toolchain/build -maxdepth 1 -type d -name "newlib-*" | head -n 1)
+
+          # Symlink newlib into GCC source tree if not already linked
+          if [ -n "$NEWLIB_DIR" ] && [ ! -e "$GCC_DIR/newlib" ]; then
+            ln -s "$NEWLIB_DIR/newlib" "$GCC_DIR/newlib"
+            ln -s "$NEWLIB_DIR/libgloss" "$GCC_DIR/libgloss"
+          fi
 
           # 1. Cross-compile PPU Binutils for Windows
           mkdir -p binutils-ppu-win && cd binutils-ppu-win
-          ../binutils-*/configure \
+          "$BINUTILS_DIR/configure" \
             --build=$BUILD_TRIPLET \
             --host=$HOST_TRIPLET \
             --target=$TARGET_TRIPLET \
@@ -107,21 +121,28 @@ jobs:
             --with-sysroot="$WIN_PS3DEV/ppu" \
             --disable-nls --disable-shared --disable-werror \
             --with-gcc --with-gnu-as --with-gnu-ld \
-            LDFLAGS="-static"
+            CPPFLAGS="-I$MINGW_PREFIX/include" \
+            LDFLAGS="-L$MINGW_PREFIX/lib -static"
           make -j$(nproc)
           make install
           cd /tmp/ps3toolchain/build
 
           # 2. Cross-compile PPU GCC + Newlib for Windows
           mkdir -p gcc-ppu-win && cd gcc-ppu-win
-          ../gcc-*/configure \
+          "$GCC_DIR/configure" \
             --build=$BUILD_TRIPLET \
             --host=$HOST_TRIPLET \
             --target=$TARGET_TRIPLET \
             --prefix="$WIN_PS3DEV/ppu" \
             --with-gmp="$MINGW_PREFIX" \
+            --with-gmp-include="$MINGW_PREFIX/include" \
+            --with-gmp-lib="$MINGW_PREFIX/lib" \
             --with-mpfr="$MINGW_PREFIX" \
+            --with-mpfr-include="$MINGW_PREFIX/include" \
+            --with-mpfr-lib="$MINGW_PREFIX/lib" \
             --with-mpc="$MINGW_PREFIX" \
+            --with-mpc-include="$MINGW_PREFIX/include" \
+            --with-mpc-lib="$MINGW_PREFIX/lib" \
             --with-newlib \
             --enable-languages="c,c++" \
             --enable-long-double-128 \
@@ -133,7 +154,8 @@ jobs:
             --disable-shared \
             --disable-win32-registry \
             --with-cpu=cell \
-            LDFLAGS="-static -static-libgcc -static-libstdc++"
+            CPPFLAGS="-I$MINGW_PREFIX/include" \
+            LDFLAGS="-L$MINGW_PREFIX/lib -static -static-libgcc -static-libstdc++"
           make -j$(nproc) all
           make install
 
