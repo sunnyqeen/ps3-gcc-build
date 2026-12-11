@@ -139,7 +139,8 @@ jobs:
           # Patch old libiberty/strerror.c in Binutils and GCC so it doesn't redeclare MinGW's sys_nerr/sys_errlist macros
           for dir in "$BINUTILS_DIR" "$GCC_DIR"; do
             if [ -f "$dir/libiberty/strerror.c" ]; then
-              sed -i 's/^#ifndef HAVE_SYS_ERRLIST/#if 0/' "$dir/libiberty/strerror.c"
+              sed -i 's/extern int sys_nerr;/\/\* extern int sys_nerr; \*\//g' "$dir/libiberty/strerror.c"
+              sed -i 's/extern char \*sys_errlist\[\];/\/\* extern char \*sys_errlist\[\]; \*\//g' "$dir/libiberty/strerror.c"
             fi
           done
 
