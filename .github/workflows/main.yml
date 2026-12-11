@@ -138,6 +138,8 @@ jobs:
 
           # 1. Cross-compile PPU Binutils for Windows
           mkdir -p /tmp/ps3toolchain/build/binutils-ppu-win && cd /tmp/ps3toolchain/build/binutils-ppu-win
+          ac_cv_func_strerror=yes \
+          libiberty_cv_func_strerror=yes \
           "$BINUTILS_DIR/configure" \
             --build=$BUILD_TRIPLET \
             --host=$HOST_TRIPLET \
@@ -145,10 +147,16 @@ jobs:
             --prefix="$WIN_PS3DEV/ppu" \
             --with-sysroot="$WIN_PS3DEV/ppu" \
             --without-system-zlib \
-            --disable-nls --disable-shared --disable-werror \
+            --disable-nls \
+            --disable-shared \
+            --disable-werror \
+            --disable-gdb \
+            --disable-sim \
+            --disable-libdecnumber \
+            --disable-readline \
             --with-gcc --with-gnu-as --with-gnu-ld \
-            LDFLAGS="-static" || { tail -n 100 config.log; exit 1; }
-          make -j$(nproc)
+            CFLAGS="-O2 -std=gnu89 -fcommon" || { tail -n 100 config.log; exit 1; }
+          make -j$(nproc) LDFLAGS="-static" || make -j1 LDFLAGS="-static"
           make install
 
           # 2. Cross-compile PPU GCC + Newlib for Windows
